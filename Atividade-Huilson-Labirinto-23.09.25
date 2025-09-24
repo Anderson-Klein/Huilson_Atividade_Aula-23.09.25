@@ -1,0 +1,144 @@
+import kotlin.system.exitProcess
+
+// --- Singleton para criar mapas ---
+object MapFactory {
+    private var level = 0
+    private val maps = listOf(
+        arrayOf(
+            "###########".toCharArray(),
+            "#E    ##  S #".toCharArray(),
+            "#   ####  #".toCharArray(),
+            "#         #".toCharArray(),
+            "###########".toCharArray()
+        ),
+        arrayOf(
+            "########################".toCharArray(),
+            "#E       #             #".toCharArray(),
+            "#  ####  #  #########  #".toCharArray(),
+            "#     #     #        ###".toCharArray(),
+            "### # ## ####S######  ##".toCharArray(),
+            "#   #       #   #      #".toCharArray(),
+            "#  ##### ## #####  #####".toCharArray(),
+            "#                 #    #".toCharArray(),
+            "########################".toCharArray()
+        ),
+        arrayOf(
+            "################################".toCharArray(),
+            "#E    #      #    #           S#".toCharArray(),
+            "## ## #######   #### ##### #####".toCharArray(),
+            "#     #       #      #       # #".toCharArray(),
+            "# #### ##### # ### # ######## ##".toCharArray(),
+            "#     #   #  #   #   #         #".toCharArray(),
+            "## ###### # ## ## ##### ## # ###".toCharArray(),
+            "#  #      #  #   #        #    #".toCharArray(),
+            "# # ## ## ## # ### ### #  #### #".toCharArray(),
+            "# #     #    #     #   #       #".toCharArray(),
+            "# #### ##  # ##### ### #### ####".toCharArray(),
+            "#       #           #     #    #".toCharArray(),
+            "################################".toCharArray()
+        )
+    )
+
+    fun nextMap(): Array<CharArray>? {
+        if (level < maps.size) {
+            val map = maps[level].map { it.copyOf() }.toTypedArray()
+            level++
+            return map
+        }
+        return null
+    }
+
+    fun totalLevels() = maps.size
+}
+
+// --- Jogo ---
+class MazeGame {
+    private var playerX = 0
+    private var playerY = 0
+    private var currentMap: Array<CharArray>? = null
+    private var currentLevel = 0
+    private val totalLevels = MapFactory.totalLevels()
+    private val startTime = System.currentTimeMillis()
+
+    fun start() {
+        println("Bem-vindo ao jogo do labirinto!")
+        loadNextMap()
+
+        while (true) {
+            printMap()
+            print("Movimento (W/A/S/D): ")
+            val move = readln().trim().uppercase()
+            if (move.isEmpty()) continue
+            movePlayer(move[0])
+        }
+    }
+
+    private fun loadNextMap() {
+        val map = MapFactory.nextMap()
+        if (map == null) {
+            val totalTime = (System.currentTimeMillis() - startTime) / 1000
+            println("Parabéns! Você venceu todos os labirintos!")
+            println("Tempo total: $totalTime segundos")
+            exitProcess(0)
+        }
+        currentMap = map
+        currentLevel++
+        findPlayerStart()
+    }
+
+    private fun findPlayerStart() {
+        val map = currentMap ?: return
+        for (y in map.indices) {
+            for (x in map[y].indices) {
+                if (map[y][x] == 'E') {
+                    playerX = x
+                    playerY = y
+                    map[y][x] = 'P'
+                    return
+                }
+            }
+        }
+    }
+
+    private fun printMap() {
+        val map = currentMap ?: return
+        println("\nNível $currentLevel/$totalLevels")
+        map.forEach { println(it.concatToString()) }
+    }
+
+    private fun movePlayer(dir: Char) {
+        val map = currentMap ?: return
+        val (dx, dy) = when (dir) {
+            'W' -> 0 to -1
+            'S' -> 0 to 1
+            'A' -> -1 to 0
+            'D' -> 1 to 0
+            else -> return
+        }
+
+        val newX = playerX + dx
+        val newY = playerY + dy
+
+        if (map[newY][newX] == '#') {
+            println("Bateu na parede!")
+            return
+        }
+
+        if (map[newY][newX] == 'S') {
+            println("Você achou a saída! Indo para o próximo nível...")
+            loadNextMap()
+            return
+        }
+
+        // mover
+        map[playerY][playerX] = ' '
+        playerX = newX
+        playerY = newY
+        map[playerY][playerX] = 'P'
+    }
+}
+
+// --- Main ---
+fun main() {
+    MazeGame().start()
+}
